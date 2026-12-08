@@ -56,4 +56,8 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Compound indexes for fast slot-clash checks and patient appointment history
+appointmentSchema.index({ doctorId: 1, date: 1, timeSlot: 1 });
+appointmentSchema.index({ patientId: 1, date: -1 });
+
 module.exports = mongoose.model('Appointment', appointmentSchema);
