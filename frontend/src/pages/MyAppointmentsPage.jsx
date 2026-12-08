@@ -157,7 +157,11 @@ export default function MyAppointmentsPage() {
           <AppointmentCard
             key={appt._id || appt.appointmentNo}
             appointmentNo={appt.appointmentNo}
-            doctorName={appt.doctorId?.name || appt.doctorName || 'Doctor'}
+            doctorName={
+              appt.patientId?.name
+                ? `${appt.doctorId?.name || 'Doctor'} — Patient: ${appt.patientId.name}`
+                : appt.doctorId?.name || appt.doctorName || 'Doctor'
+            }
             date={appt.date}
             timeSlot={appt.timeSlot}
             visitType={appt.visitType}

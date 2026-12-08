@@ -1,5 +1,6 @@
 const express = require('express');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const Appointment = require('../models/Appointment');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
@@ -79,9 +80,37 @@ router.post(
   }
 );
 
-// GET /api/v1/appointments/my (Patient)
-router.get('/my', authGuard, authorize('patient'), async (req, res, next) => {
+// GET /api/v1/appointments/my (Patient: own bookings; Doctor: appointments assigned to this doctor)
+router.get('/my', authGuard, authorize('patient', 'doctor'), async (req, res, next) => {
   try {
+    if (req.user.role === 'doctor') {
+      const doctorUser = await User.findById(req.user.id);
+      if (!doctorUser) {
+        return res.status(404).json({
+          success: false,
+          message: 'Doctor user account not found',
+        });
+      }
+
+      const doctorProfile = await Doctor.findOne({ name: doctorUser.name });
+      if (!doctorProfile) {
+        return res.status(200).json({
+          success: true,
+          appointments: [],
+        });
+      }
+
+      const appointments = await Appointment.find({ doctorId: doctorProfile._id })
+        .sort({ date: -1, createdAt: -1 })
+        .populate('doctorId', 'name specialization')
+        .populate('patientId', 'name email phone');
+
+      return res.status(200).json({
+        success: true,
+        appointments,
+      });
+    }
+
     const appointments = await Appointment.find({ patientId: req.user.id })
       .sort({ date: -1, createdAt: -1 })
       .populate('doctorId', 'name specialization');
