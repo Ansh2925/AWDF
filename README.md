@@ -17,6 +17,22 @@ npm install
 npm run dev
 ```
 
+### Backend
+```bash
+cd backend
+cp .env.example .env
+# Update MONGO_URI with your MongoDB Atlas connection string
+npm install
+npm run dev
+```
+
+---
+
+## Task 3: Richardson Maturity Model
+
+Our REST API reaches **Level 2 (HTTP Verbs & Status Codes)** of the Richardson Maturity Model.
+It exposes distinct resource URIs (`/api/v1/doctors`, `/api/v1/appointments`, `/api/v1/appointments/:id/cancel`) using semantic HTTP methods (`GET`, `POST`, `PATCH`) and meaningful HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`), without implementing Level 3 HATEOAS hypermedia links in responses.
+
 ---
 
 ## Task 2: Lazy Loading Bundle Size Evidence
