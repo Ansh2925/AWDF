@@ -5,6 +5,7 @@ const Appointment = require('../models/Appointment');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateAppointment = require('../middleware/validateAppointment');
+const appointmentEvents = require('../events/appointmentEvents');
 
 const router = express.Router();
 
@@ -68,6 +69,14 @@ router.post(
         visitType,
         fee,
         status: 'booked',
+      });
+
+      // Emit asynchronous background reminder event without awaiting it
+      appointmentEvents.emit('appointment-booked', {
+        appointmentNo: appointment.appointmentNo,
+        doctorName: doctor.name,
+        date: normalizedDate.toISOString().split('T')[0],
+        timeSlot,
       });
 
       return res.status(201).json({
