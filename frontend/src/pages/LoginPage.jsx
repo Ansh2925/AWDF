@@ -2,17 +2,20 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 export default function LoginPage() {
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError('');
 
@@ -26,12 +29,33 @@ export default function LoginPage() {
       return;
     }
 
-    // Task 1 local session simulation (replaced with Express API calls in Task 2)
-    const assignedRole = email.toLowerCase().includes('doctor') ? 'doctor' : 'patient';
-    const displayName = name.trim() || email.split('@')[0];
+    const endpoint = isRegister ? '/api/v1/auth/register' : '/api/v1/auth/login';
+    const payload = isRegister
+      ? { name: name.trim(), email: email.trim(), phone: phone.trim(), password }
+      : { email: email.trim(), password };
 
-    login({ id: 'demo-user', name: displayName, email, role: assignedRole }, 'demo-jwt-token');
-    navigate(assignedRole === 'doctor' ? '/doctor' : '/my-appointments');
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.message || 'Authentication failed. Please try again.');
+        return;
+      }
+
+      login(data.user, data.token);
+      navigate(data.user.role === 'doctor' ? '/doctor' : '/my-appointments');
+    } catch {
+      setError('Cannot connect to server. Please check if the backend is running.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -60,7 +84,7 @@ export default function LoginPage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                autocomplete="name"
+                autoComplete="name"
                 required
               />
             </div>
@@ -75,7 +99,7 @@ export default function LoginPage() {
                 pattern="\d{10}"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                autocomplete="tel"
+                autoComplete="tel"
                 required
               />
             </div>
@@ -90,7 +114,7 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            autocomplete="email"
+            autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
             required
@@ -105,13 +129,17 @@ export default function LoginPage() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            autocomplete={isRegister ? 'new-password' : 'current-password'}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
             required
           />
         </div>
 
-        <button type="submit" className="btn btn-primary">
-          {isRegister ? 'Register as Patient' : 'Sign In'}
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading
+            ? 'Please wait…'
+            : isRegister
+            ? 'Register as Patient'
+            : 'Sign In'}
         </button>
       </form>
 
